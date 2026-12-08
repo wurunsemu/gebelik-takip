@@ -1,5 +1,5 @@
 // Gebelik Takip — service worker: uygulamayı çevrimdışı da açar. Ölçüm verisi burada saklanmaz.
-var SURUM = 'gebelik-takip-v2';
+var SURUM = 'gebelik-takip-v3';
 var KABUK = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 

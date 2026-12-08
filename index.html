@@ -66,7 +66,16 @@
   .adim.tamam.uyari { background: var(--uyari-zemin); border-color: #fcd34d; }
   .adim.tamam.uyari .adim-alt { color: var(--uyari); }
   .adim.simdi { border: 2px solid #ea580c; background: #fff7ed; }
-  .lejant { font-size: .78rem; color: var(--ince); margin: 0 0 10px; }
+  .lejant { font-size: .78rem; color: var(--ince); margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .ne { display: inline-block; font-size: .68rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-top: 3px; white-space: nowrap; }
+  .ne.t { background: var(--ana-acik); color: var(--ana-koyu); }
+  .ne.ts { background: #fef08a; color: #713f12; }
+  .olculecek { background: #f1f5f4; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+  .olculecek strong { display: block; font-size: .9rem; margin-bottom: 4px; }
+  .olculecek ol { margin: 0; padding-left: 22px; }
+  .olculecek li { margin: 3px 0; }
+  .olculecek .yok { color: var(--ince); }
+  .alan-baslik { font-weight: 700; font-size: 1rem; margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--cizgi); }
   .siradaki { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f1f5f4; border-radius: 12px; padding: 10px 12px; }
   .siradaki.simdi { background: #fff7ed; }
   .siradaki span { color: var(--ince); font-size: .92rem; }
@@ -259,6 +268,10 @@ function degerlendir(e, bazBuyuk) {
   function benim() { return kayitlar.filter(function (e) { return cfg && e.d === cfg.d; }); }
   function bugunku() { var t = bugun(); return benim().filter(function (e) { return e.tarih === t; }); }
   function sonKayit(liste, ogun, zaman) { var x = null; liste.forEach(function (e) { if (e.ogun === ogun && e.zaman === zaman) x = e; }); return x; }
+  function neOlcYazi(ogun, zaman) {
+    var i = sekerIstegi(ogun, zaman);
+    return i === 'gerekli' ? 'tansiyon + kan şekeri' : i === 'belirtiVarsa' ? 'tansiyon (şeker yalnızca belirti varsa)' : 'yalnızca tansiyon';
+  }
   function uyariVar(s) { return !!s && ((s.tansiyon || '').indexOf('⚠') === 0 || (s.seker || '').indexOf('⚠') === 0); }
   function degerYazi(e) {
     var p = [];
@@ -471,7 +484,8 @@ function degerlendir(e, bazBuyuk) {
       hatirlatmaBandi(),
       h('button', { class: 'belirti-btn', onclick: function () { formAc('Belirti', 'belirti'); } },
         h('span', { class: 'ikon', 'aria-hidden': 'true', text: '!' }),
-        h('span', null, h('strong', { text: 'Belirti var, şimdi ölç' }), h('small', { text: 'Baş dönmesi, göz kararması, halsizlik, terleme, titreme, çarpıntı' }))),
+        h('span', null, h('strong', { text: 'Belirti var, şimdi ölç' }),
+          h('small', { text: 'Tansiyon + kan şekeri · baş dönmesi, göz kararması, halsizlik, terleme, titreme, çarpıntı' }))),
       ANA_OGUNLER.map(function (o) { return ogunKarti(o, liste); }),
       h('p', { class: 'dipnot', text: 'Ara öğünlerde ölçmeniz gerekmez. Ara öğünden sonra belirti olursa “Belirti var” düğmesini kullanın.' }));
   }
@@ -493,22 +507,24 @@ function degerlendir(e, bazBuyuk) {
         if (!siradaki && fark > -15) { siradaki = { z: z, saat: hedefSaat, fark: fark }; if (fark <= 2) sinif += ' simdi'; }
       } else alt = '—';
       var ust = z === '0' ? (ogun === 'Kahvaltı' ? 'Aç' : 'Önce') : z + '. dk';
-      if (sekerIstegi(ogun, z) === 'gerekli') ust += ' •';
-      return h('button', { class: sinif, onclick: function () { formAc(ogun, z); }, 'aria-label': ogun + ', ' + olcumEtiketi(ogun, z) },
-        h('span', { class: 'adim-ust', text: ust }), h('span', { class: 'adim-alt', text: alt }));
+      var sekerli = sekerIstegi(ogun, z) === 'gerekli';
+      return h('button', { class: sinif, onclick: function () { formAc(ogun, z); },
+          'aria-label': ogun + ', ' + olcumEtiketi(ogun, z) + ': ' + neOlcYazi(ogun, z) },
+        h('span', { class: 'adim-ust', text: ust }), h('span', { class: 'adim-alt', text: alt }),
+        h('span', { class: 'ne ' + (sekerli ? 'ts' : 't'), 'aria-hidden': 'true', text: sekerli ? 'T + Ş' : 'T' }));
     });
     var eylem;
     if (!baz && !bas) {
       eylem = h('div', null,
         h('button', { class: 'btn ana genis', onclick: function () { formAc(ogun, '0'); } },
-          ogun === 'Kahvaltı' ? 'Kahvaltıdan önce ölç' : 'Yemekten önce tansiyonu ölç'),
+          ogun === 'Kahvaltı' ? 'Aç karnına ölç: tansiyon + kan şekeri' : 'Yemekten önce ölç: tansiyon'),
         h('p', { class: 'ince', style: 'text-align:center' }, h('button', { class: 'link', onclick: function () { formAc(ogun, 'baslama'); } }, 'Ölçmeden yemeğe başladım')));
     } else if (!bas) {
       eylem = h('button', { class: 'btn ana genis', onclick: function () { formAc(ogun, 'baslama'); } }, 'Yemeğe başladım');
     } else if (siradaki) {
       var z = siradaki.z;
       eylem = h('div', { class: 'siradaki' + (siradaki.fark <= 2 ? ' simdi' : '') },
-        h('div', null, h('strong', { text: 'Sıradaki: ' + z + '. dk' }), h('br'),
+        h('div', null, h('strong', { text: 'Sıradaki: ' + z + '. dk · ' + neOlcYazi(ogun, z) }), h('br'),
           h('span', { text: siradaki.fark > 2 ? siradaki.saat + ' · ' + siradaki.fark + ' dk kaldı' : 'Şimdi ölçün' })),
         h('button', { class: 'btn ana kucuk', onclick: function () { formAc(ogun, z); } }, 'Ölç'));
     } else if (!eksikVar) {
@@ -520,7 +536,9 @@ function degerlendir(e, bazBuyuk) {
     return h('section', { class: 'kart', 'aria-label': ogun },
       h('div', { class: 'kart-bas' }, h('h2', { text: ogun }), alt ? h('small', { text: alt }) : null),
       h('div', { class: 'adimlar' }, hapler),
-      h('p', { class: 'lejant', text: '• işaretli ölçümlerde kan şekerini de ölçün.' }),
+      h('p', { class: 'lejant' },
+        h('span', null, h('span', { class: 'ne t', text: 'T' }), ' yalnızca tansiyon'),
+        h('span', null, h('span', { class: 'ne ts', text: 'T + Ş' }), ' tansiyon + kan şekeri')),
       eylem);
   }
 
@@ -559,12 +577,17 @@ function degerlendir(e, bazBuyuk) {
     var ogun = m.ogun, zaman = m.zaman;
     var baslik = ogun === 'Belirti' ? 'Belirti anında ölçüm' : ogun + ' · ' + olcumEtiketi(ogun, zaman);
     var istek = sekerIstegi(ogun, zaman);
-    var ipucu = (ogun === 'Kahvaltı' && zaman === '0') ? 'Uyanınca, su dışında hiçbir şey yiyip içmeden: tansiyon ve açlık kan şekeri.' : {
-      '0': 'Yemekten hemen önce, 5 dakika oturarak dinlendikten sonra: tansiyon.',
-      '30': 'Tansiyon. Kan şekeri gerekmez.', '60': 'Önce tansiyon, hemen ardından kan şekeri.',
-      '90': 'Tansiyon. Kan şekeri gerekmez.', '120': 'Tansiyon. Kan şekerini yalnızca belirti varsa ölçün.',
-      'belirti': 'Tansiyon ve kan şekeri. Ne hissettiğinizi aşağıdan seçin.'
+    var ipucu = (ogun === 'Kahvaltı' && zaman === '0') ? 'Uyanınca, su dışında hiçbir şey yiyip içmeden ölçün.' : {
+      '0': 'Yemekten hemen önce, 5 dakika oturarak dinlendikten sonra ölçün.',
+      '30': 'Yemeğe başladıktan 30 dakika sonra, oturarak ölçün.', '60': 'Önce tansiyonu, hemen ardından kan şekerini ölçün.',
+      '90': 'Yemeğe başladıktan 90 dakika sonra, oturarak ölçün.', '120': 'Yemeğe başladıktan 2 saat sonra, oturarak ölçün.',
+      'belirti': 'Önce tansiyonu, sonra kan şekerini ölçün. Ne hissettiğinizi aşağıdan seçin.'
     }[zaman];
+    var sekerNotu = istek === 'gerekli' ? ' — ölçün' : istek === 'belirtiVarsa' ? ' — yalnızca belirti varsa' : ' — bu ölçümde gerekmez';
+    var olculecek = h('div', { class: 'olculecek' }, h('strong', { text: 'Bu ölçümde:' }),
+      h('ol', null, h('li', null, h('b', { text: 'Tansiyon' }), ' — ölçün (büyük ve küçük)'),
+        h('li', { class: istek === 'gerekli' ? null : 'yok' }, istek === 'gerekli' ? h('b', { text: 'Kan şekeri' }) : 'Kan şekeri', sekerNotu)));
+    var uyarildi = false;
     var saat = h('input', { type: 'time', value: simdiSaat(), 'aria-label': 'Saat' });
     var buyuk = sayiAlani('f-buyuk', 'ör. 112');
     var kucuk = sayiAlani('f-kucuk', 'ör. 70');
@@ -578,7 +601,17 @@ function degerlendir(e, bazBuyuk) {
     });
     var not = h('textarea', { rows: 2, maxlength: 500, placeholder: 'İsterseniz kısa bir not', value: m.not || '' });
     var hata = h('p', { class: 'hata', role: 'alert' });
-    var rozet = istek === 'gerekli' ? ['ölçün', 'gerekli'] : istek === 'belirtiVarsa' ? ['belirti varsa', ''] : ['gerekmez', ''];
+    var rozet = istek === 'gerekli' ? ['ölçün', 'gerekli'] : istek === 'belirtiVarsa' ? ['yalnızca belirti varsa', ''] : ['gerekmez', ''];
+    var sekerAlani = alan('Kan şekeri', birimli(seker, 'mg/dL'), rozet[0], rozet[1]);
+    var sekerKutusu = h('div', null, sekerAlani);
+    if (istek === 'gerekmez') {
+      // Gerekmeyen ölçümde alan gizli; danışan yine de ölçtüyse açabilir.
+      sekerAlani.hidden = true;
+      var ac = h('button', { type: 'button', class: 'link', onclick: function () { ac.hidden = true; aciklama.hidden = true; sekerAlani.hidden = false; seker.focus(); } }, 'Yine de ölçtüm, yazmak istiyorum');
+      var aciklama = h('p', { class: 'ince', text: 'Bu ölçümde kan şekeri gerekmez.' });
+      sekerKutusu = h('div', null, aciklama, ac, sekerAlani);
+    }
+    [buyuk, kucuk, seker].forEach(function (x) { x.addEventListener('input', function () { uyarildi = false; hata.textContent = ''; }); });
 
     function kaydet() {
       var b = sayiOku(buyuk), k = sayiOku(kucuk), g = sayiOku(seker);
@@ -591,6 +624,13 @@ function degerlendir(e, bazBuyuk) {
       else if (b === null && g === null) sorun = 'En az bir değer girin.';
       else if (!/^\d{2}:\d{2}$/.test(saat.value)) sorun = 'Saati girin.';
       if (sorun) { hata.textContent = sorun; return; }
+      // Eksik değer: bir kez uyar, danışan yine de kaydetmek isterse ikinci basışta kaydet.
+      var eksik = b === null ? 'Tansiyonu' : (istek === 'gerekli' && g === null ? 'Kan şekerini' : null);
+      if (eksik && !uyarildi) {
+        uyarildi = true;
+        hata.textContent = eksik + ' girmediniz. Ölçtüyseniz yazın; ölçemediyseniz yine de kaydetmek için Kaydet’e tekrar basın.';
+        return;
+      }
       var t = bugun();
       var gunluk = bugunku();
       var bazK = ogun === 'Belirti' ? null : sonKayit(gunluk, ogun, '0');
@@ -611,10 +651,13 @@ function degerlendir(e, bazBuyuk) {
       h('h2', { text: baslik }),
       ogun === 'Belirti' ? h('div', { class: 'bant tehlike' }, 'Önce oturun ya da sol yanınıza uzanın, sonra ölçün. Bayıldıysanız ya da düştüyseniz ',
         h('a', { href: 'tel:112' }, '112’yi arayın'), '.') : null,
+      olculecek,
       h('p', { class: 'ince', text: ipucu }),
       alan('Saat', saat),
-      h('div', { class: 'iki' }, alan('Büyük tansiyon', birimli(buyuk, 'mmHg')), alan('Küçük tansiyon', birimli(kucuk, 'mmHg'))),
-      alan('Kan şekeri', birimli(seker, 'mg/dL'), rozet[0], rozet[1]),
+      h('p', { class: 'alan-baslik', text: '1. Tansiyon' }),
+      h('div', { class: 'iki' }, alan('Büyük', birimli(buyuk, 'mmHg')), alan('Küçük', birimli(kucuk, 'mmHg'))),
+      h('p', { class: 'alan-baslik', text: '2. Kan şekeri' }),
+      sekerKutusu,
       h('div', { class: 'alan' }, h('span', { class: 'etiket', text: ogun === 'Belirti' ? 'Ne hissediyorsunuz?' : 'Belirti var mı?' }), h('div', { class: 'chipler' }, cipler)),
       alan('Not', not),
       hata,
