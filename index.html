@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gebelik Takip</title>
+<meta name="description" content="Gebelikte tansiyon ve kan şekeri takibi">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Takip">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --ana: #0f766e; --ana-koyu: #115e59; --ana-acik: #ccfbf1;
+    --zemin: #f4f7f6; --kart: #ffffff; --yazi: #1f2933; --ince: #5b6770; --cizgi: #dde3e1;
+    --uyari: #92400e; --uyari-zemin: #fef3c7; --tehlike: #991b1b; --tehlike-zemin: #fee2e2;
+    --iyi: #166534; --iyi-zemin: #dcfce7; --bilgi: #1e40af; --bilgi-zemin: #dbeafe;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body { font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--yazi); background: var(--zemin);
+         padding-bottom: calc(76px + env(safe-area-inset-bottom)); -webkit-text-size-adjust: 100%; }
+  body.modal-acik { overflow: hidden; }
+  main { max-width: 560px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 14px 16px; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h2 { font-size: 1.2rem; margin: 0 0 6px; }
+  h3 { font-size: 1.05rem; margin: 18px 0 8px; }
+  p { margin: 6px 0; }
+  .ince { color: var(--ince); font-size: .92rem; }
+  .ust { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .ust small { display: block; color: var(--ince); font-size: .9rem; }
+  .hap { border: 0; border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .hap.yesil { background: var(--iyi-zemin); color: var(--iyi); }
+  .hap.turuncu { background: var(--uyari-zemin); color: var(--uyari); }
+  .hap.kirmizi { background: var(--tehlike-zemin); color: var(--tehlike); }
+  .hap.mavi { background: var(--bilgi-zemin); color: var(--bilgi); }
+  .hap.gri { background: #e5e7eb; color: #374151; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; padding: 13px 16px;
+         font: inherit; font-weight: 600; cursor: pointer; min-height: 48px; }
+  .btn.ana { background: var(--ana); color: #fff; }
+  .btn.ana:active { background: var(--ana-koyu); }
+  .btn.bag { background: #e8edeb; color: var(--yazi); }
+  .btn.kucuk { min-height: 40px; padding: 8px 14px; font-size: .95rem; }
+  .btn.genis { width: 100%; }
+  .link { background: none; border: 0; padding: 0; color: var(--ana); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .belirti-btn { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; background: #fff4ed; color: #7c2d12;
+                 border: 2px solid #fdba74; border-radius: 14px; padding: 12px 14px; margin: 4px 0 14px; cursor: pointer; font: inherit; }
+  .belirti-btn .ikon { flex: 0 0 40px; height: 40px; border-radius: 50%; background: #ea580c; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; }
+  .belirti-btn strong { display: block; font-size: 1.05rem; }
+  .belirti-btn small { display: block; color: #9a3412; font-size: .85rem; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .kart-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .kart-bas small { color: var(--ince); font-size: .85rem; text-align: right; }
+  .adimlar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+  .adim { border: 1px solid var(--cizgi); background: #f8faf9; border-radius: 10px; padding: 7px 2px; min-height: 56px; cursor: pointer;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; color: var(--yazi); }
+  .adim-ust { font-size: .8rem; font-weight: 700; }
+  .adim-alt { font-size: .74rem; color: var(--ince); white-space: nowrap; }
+  .adim.tamam { background: var(--iyi-zemin); border-color: #86efac; }
+  .adim.tamam .adim-alt { color: var(--iyi); }
+  .adim.tamam.uyari { background: var(--uyari-zemin); border-color: #fcd34d; }
+  .adim.tamam.uyari .adim-alt { color: var(--uyari); }
+  .adim.simdi { border: 2px solid #ea580c; background: #fff7ed; }
+  .lejant { font-size: .78rem; color: var(--ince); margin: 0 0 10px; }
+  .siradaki { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f1f5f4; border-radius: 12px; padding: 10px 12px; }
+  .siradaki.simdi { background: #fff7ed; }
+  .siradaki span { color: var(--ince); font-size: .92rem; }
+  .tamam-yazi { color: var(--iyi); font-weight: 600; }
+  .bant { border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: .93rem; position: relative; }
+  .bant.bilgi { background: var(--bilgi-zemin); color: #1e3a8a; padding-right: 36px; }
+  .bant.onizleme { background: #ede9fe; color: #4c1d95; }
+  .bant.tehlike { background: var(--tehlike-zemin); color: var(--tehlike); }
+  .bant.uyari { background: var(--uyari-zemin); color: var(--uyari); }
+  .bant a { color: inherit; font-weight: 700; }
+  .bant .kapat { position: absolute; top: 4px; right: 6px; background: none; border: 0; font-size: 1.3rem; line-height: 1; padding: 6px; cursor: pointer; color: inherit; }
+  .bant .btn { margin-top: 8px; }
+  .dipnot { font-size: .85rem; color: var(--ince); text-align: center; margin-top: 4px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--cizgi); display: flex; justify-content: center;
+        padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  nav button { flex: 1; max-width: 187px; background: none; border: 0; padding: 10px 4px 12px; font: inherit; font-size: .85rem; color: var(--ince); cursor: pointer; }
+  nav button .ni { display: block; font-size: 1.25rem; line-height: 1.2; }
+  nav button[aria-current="page"] { color: var(--ana); font-weight: 700; }
+  #modal:empty { display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-ic { background: #fff; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0;
+              padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  @media (min-width: 600px) { .modal { align-items: center; } .modal-ic { border-radius: 18px; } }
+  .alan { display: block; margin: 12px 0; }
+  .etiket { display: flex; justify-content: space-between; font-weight: 600; font-size: .95rem; margin-bottom: 4px; }
+  .etiket em { font-style: normal; font-weight: 500; font-size: .8rem; padding: 1px 8px; border-radius: 999px; background: #e5e7eb; color: #374151; }
+  .etiket em.gerekli { background: #fef9c3; color: #854d0e; }
+  input, textarea { width: 100%; font: inherit; font-size: 1.1rem; padding: 11px 12px; border: 1px solid #b8c2bf; border-radius: 10px; background: #fff; color: var(--yazi); }
+  input:focus, textarea:focus { outline: 3px solid var(--ana-acik); border-color: var(--ana); }
+  textarea { font-size: 1rem; resize: vertical; }
+  .birimli { position: relative; }
+  .birimli span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ince); font-size: .85rem; pointer-events: none; }
+  .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .iki .alan { margin: 0; }
+  .chipler { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid #b8c2bf; background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: .9rem; cursor: pointer; color: var(--yazi); }
+  .chip[aria-pressed="true"] { background: var(--ana); border-color: var(--ana); color: #fff; }
+  .hata { color: var(--tehlike); font-weight: 600; min-height: 1px; }
+  .butonlar { display: flex; gap: 10px; margin-top: 14px; }
+  .butonlar .btn { flex: 1; }
+  .mesaj { border-radius: 12px; padding: 12px; margin: 10px 0; }
+  .mesaj.iyi { background: var(--iyi-zemin); color: var(--iyi); }
+  .mesaj.uyari { background: var(--uyari-zemin); color: var(--uyari); }
+  .mesaj.tehlike { background: var(--tehlike-zemin); color: var(--tehlike); }
+  .mesaj.bilgi { background: var(--bilgi-zemin); color: #1e3a8a; }
+  .mesaj .btn { margin-top: 8px; }
+  .degerler { font-size: 1.05rem; font-weight: 600; }
+  .gun-baslik { font-size: .95rem; color: var(--ince); margin: 16px 0 6px; text-transform: capitalize; }
+  .kayit { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; align-items: start; background: #fff; border: 1px solid var(--cizgi);
+           border-radius: 12px; padding: 10px; margin-bottom: 6px; }
+  .kayit .saat { font-weight: 700; }
+  .kayit .ne { font-size: .92rem; }
+  .kayit .ne small { display: block; color: var(--ince); }
+  .rozet { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 999px; margin: 3px 4px 0 0; }
+  .rozet.uyari { background: var(--uyari-zemin); color: var(--uyari); }
+  .rozet.tehlike { background: var(--tehlike-zemin); color: var(--tehlike); }
+  .rozet.iyi { background: var(--iyi-zemin); color: var(--iyi); }
+  .durum { font-size: .78rem; text-align: right; color: var(--ince); }
+  .durum.bekliyor { color: var(--uyari); }
+  .plan-satir { border-top: 1px solid var(--cizgi); padding: 10px 0; }
+  .plan-satir:first-of-type { border-top: 0; }
+  .plan-satir strong { display: block; }
+  .isaretler { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+  .isaret { font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: #e5e7eb; color: #374151; }
+  .isaret.var { background: var(--ana-acik); color: var(--ana-koyu); font-weight: 600; }
+  .isaret.seker.var { background: #fef9c3; color: #854d0e; }
+  ul.liste { padding-left: 18px; margin: 6px 0; }
+  ul.liste li { margin: 6px 0; }
+  .kurulum { text-align: center; padding-top: 40px; }
+  .kurulum textarea { margin: 12px 0; }
+  .kurulum .btn { width: 100%; margin-top: 8px; }
+  .logo { width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 18px; overflow: hidden; }
+  .logo img { width: 100%; height: 100%; display: block; }
+  .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1f2933; color: #fff;
+           padding: 10px 16px; border-radius: 12px; font-size: .95rem; z-index: 20; max-width: 90vw; text-align: center; }
+  .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div id="app"><main><p>Yükleniyor…</p></main></div>
+<nav id="nav" hidden></nav>
+<div id="modal"></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+<noscript><main><p>Bu uygulama için JavaScript gerekli.</p></main></noscript>
+<script>
+// === ORTAK DEĞERLENDİRME — PWA (index.html) ve Apps Script (Kod.gs) içinde birebir aynı olmalı; birini değiştirirseniz ötekini de değiştirin ===
+var HEDEF = {
+  aclikSeker: 95,        // açlık kan şekeri üst sınırı (mg/dL)
+  birinciSaatSeker: 140, // 1. saat tokluk
+  ikinciSaatSeker: 120,  // 2. saat tokluk
+  dusukSeker: 70,        // şeker düşüklüğü
+  dusus: 20,             // yemek sonrası büyük tansiyon düşüşü (mmHg)
+  dusukBuyuk: 90,        // büyük tansiyon alt sınırı
+  yuksekBuyuk: 140, yuksekKucuk: 90,
+  cokYuksekBuyuk: 160, cokYuksekKucuk: 110
+};
+var API_DESENI = /^https:\/\/script\.google\.com\/(a\/macros\/[^\/?#]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
+var OGUNLER = ['Kahvaltı', 'Öğle', 'Akşam', 'Belirti'];
+var ZAMANLAR = ['0', '30', '60', '90', '120', 'baslama', 'belirti'];
+
+function sayiYap(v) {
+  if (v === null || v === undefined || v === '') return null;
+  var n = Number(v);
+  return isFinite(n) ? n : null;
+}
+
+function olcumEtiketi(ogun, zaman) {
+  zaman = String(zaman);
+  if (zaman === 'baslama') return 'Yemeğe başlama';
+  if (zaman === 'belirti') return 'Belirti anında';
+  if (zaman === '0') return ogun === 'Kahvaltı' ? 'Uyanınca, aç (0. dk)' : 'Yemekten önce (0. dk)';
+  if (zaman === '60') return '60. dk (1. saat)';
+  if (zaman === '120') return '120. dk (2. saat)';
+  return zaman + '. dk';
+}
+
+// Hangi ölçümde kan şekeri isteniyor: 'gerekli' | 'belirtiVarsa' | 'gerekmez'
+function sekerIstegi(ogun, zaman) {
+  zaman = String(zaman);
+  if ((ogun === 'Kahvaltı' && zaman === '0') || zaman === '60' || zaman === 'belirti') return 'gerekli';
+  if (zaman === '120') return 'belirtiVarsa';
+  return 'gerekmez';
+}
+
+// e: {ogun, zaman, buyuk, kucuk, seker}; bazBuyuk: aynı öğünün 0. dk büyük tansiyonu (yoksa null)
+function degerlendir(e, bazBuyuk) {
+  var s = { dusus: null, tansiyon: '', seker: '' };
+  var zaman = String(e.zaman);
+  var b = sayiYap(e.buyuk), k = sayiYap(e.kucuk), g = sayiYap(e.seker);
+  var yemekSonrasi = ['30', '60', '90', '120'].indexOf(zaman) >= 0;
+  var baz = sayiYap(bazBuyuk);
+  if (b !== null) {
+    if (yemekSonrasi && baz !== null) s.dusus = baz - b;
+    if (b >= HEDEF.cokYuksekBuyuk || (k !== null && k >= HEDEF.cokYuksekKucuk)) s.tansiyon = '⚠ Çok yüksek';
+    else if (b >= HEDEF.yuksekBuyuk || (k !== null && k >= HEDEF.yuksekKucuk)) s.tansiyon = '⚠ Yüksek';
+    else if (yemekSonrasi && (b < HEDEF.dusukBuyuk || (s.dusus !== null && s.dusus >= HEDEF.dusus))) s.tansiyon = '⚠ Düşüş';
+    else if (b < HEDEF.dusukBuyuk) s.tansiyon = '⚠ Düşük';
+    else s.tansiyon = 'Normal';
+  }
+  if (g !== null) {
+    var esik = null;
+    if (e.ogun === 'Kahvaltı' && zaman === '0') esik = HEDEF.aclikSeker;
+    else if (zaman === '60') esik = HEDEF.birinciSaatSeker;
+    else if (zaman === '120') esik = HEDEF.ikinciSaatSeker;
+    if (g < HEDEF.dusukSeker) s.seker = '⚠ Düşük';
+    else if (esik !== null) s.seker = g >= esik ? '⚠ Hedefin üstünde' : 'Hedefte';
+    else if (zaman === 'belirti') s.seker = 'Düşük değil';
+  }
+  return s;
+}
+// === ORTAK DEĞERLENDİRME SONU ===
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Sunucu adresi ----------
+  // Apps Script web uygulamasının /exec adresi. Danışan bağlantısında "u=" yoksa bu adres kullanılır.
+  // Apps Script'te "Yeni dağıtım" yaparsanız adres değişir: buradaki adresi de güncelleyin.
+  var GOMULU_API = 'https://script.google.com/macros/s/AKfycbzkVbkgp1dbtP5FmR_q1W0qoqTIMGjmcaHXAusDTYwbcyNX9I15UBXZviXarhmKtFxf/exec';
+
+  // ---------- Saklama ----------
+  var LS = { cfg: 'gt.cfg', kayitlar: 'gt.kayitlar', ui: 'gt.ui', hatir: 'gt.hatirlatma' };
+  function oku(k, v) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : v; } catch (e) { return v; } }
+  function yaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var cfg = oku(LS.cfg, null);
+  var kayitlar = oku(LS.kayitlar, []);
+  var uiTercih = oku(LS.ui, {});
+  var hatirlatma = oku(LS.hatir, null);
+  var durum = { sekme: 'bugun', modal: null, gonderiyor: false, hata: null, sonGonderim: null, kurulumHata: null, yuklemeOlayi: null, silinecek: null };
+
+  var BELIRTILER = ['Baş dönmesi', 'Göz kararması', 'Halsizlik', 'Terleme', 'Titreme', 'Çarpıntı'];
+  var ANA_OGUNLER = ['Kahvaltı', 'Öğle', 'Akşam'];
+  var ADIMLAR = ['0', '30', '60', '90', '120'];
+
+  // ---------- Yardımcılar ----------
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function bugun() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function simdiSaat() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function dakikaya(hhmm) { var p = String(hhmm).split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function dakikaEkle(hhmm, dk) { var t = dakikaya(hhmm) + dk; t = ((t % 1440) + 1440) % 1440; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); }
+  function kalanDakika(hhmm) { var d = new Date(); return dakikaya(hhmm) - (d.getHours() * 60 + d.getMinutes()); }
+  function kimlik() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+  function tarihYazi(t) { var p = t.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function benim() { return kayitlar.filter(function (e) { return cfg && e.d === cfg.d; }); }
+  function bugunku() { var t = bugun(); return benim().filter(function (e) { return e.tarih === t; }); }
+  function sonKayit(liste, ogun, zaman) { var x = null; liste.forEach(function (e) { if (e.ogun === ogun && e.zaman === zaman) x = e; }); return x; }
+  function uyariVar(s) { return !!s && ((s.tansiyon || '').indexOf('⚠') === 0 || (s.seker || '').indexOf('⚠') === 0); }
+  function degerYazi(e) {
+    var p = [];
+    if (e.buyuk !== null && e.buyuk !== undefined) p.push(e.buyuk + '/' + e.kucuk);
+    if (e.seker !== null && e.seker !== undefined) p.push('Şeker ' + e.seker);
+    return p.join(' · ');
+  }
+  function kaydetTum() { yaz(LS.kayitlar, kayitlar); }
+
+  function h(etiket, ozellik) {
+    var el = document.createElement(etiket);
+    if (ozellik) Object.keys(ozellik).forEach(function (k) {
+      var v = ozellik[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) icerik(el, arguments[i]);
+    return el;
+  }
+  function icerik(el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { icerik(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+
+  var toastZaman = null;
+  function toast(metin) {
+    var t = document.getElementById('toast');
+    t.textContent = metin; t.hidden = false;
+    clearTimeout(toastZaman); toastZaman = setTimeout(function () { t.hidden = true; }, 3500);
+  }
+
+  // ---------- Bağlantıdan ayar ----------
+  // Bağlantı biçimi: ...#d=KOD&k=ANAHTAR&u=EXEC_ADRESI (eski ?d=...&k=... biçimi de kabul edilir).
+  // # sonrası sunucuya hiç gönderilmez; anahtar barındırma sunucusunun kayıtlarına düşmez.
+  function linktenAyar(metin) {
+    try {
+      var u = new URL(String(metin).trim(), location.href);
+      var p = u.hash.length > 1 ? new URLSearchParams(u.hash.slice(1)) : u.searchParams;
+      if (!p.get('d')) p = u.searchParams;
+      var d = (p.get('d') || '').trim();
+      var k = (p.get('k') || '').trim();
+      var api = (p.get('u') || '').trim() || GOMULU_API; // bağlantıda adres yoksa gömülü adres kullanılır
+      if (!/^[A-Za-z0-9_-]{1,20}$/.test(d) || !/^[A-Za-z0-9]{16,64}$/.test(k) || !API_DESENI.test(api)) return null;
+      return { d: d, k: k, u: api };
+    } catch (e) { return null; }
+  }
+  function ayarBaglantisi(c) {
+    return location.origin + location.pathname + '#d=' + encodeURIComponent(c.d) + '&k=' + encodeURIComponent(c.k) +
+      (c.u === GOMULU_API ? '' : '&u=' + encodeURIComponent(c.u));
+  }
+  var adrestekiAyar = linktenAyar(location.href);
+  if (adrestekiAyar) {
+    cfg = adrestekiAyar; yaz(LS.cfg, cfg);
+    // Eski ?d=... bağlantısıyla açıldıysa adresi # biçimine çevir: anahtar sonraki yüklemelerde sunucuya gitmesin.
+    if (location.search && window.history && history.replaceState) {
+      try { history.replaceState(null, '', ayarBaglantisi(cfg)); } catch (e) {}
+    }
+  }
+
+  // ---------- Gönderim ----------
+  function gonder() {
+    if (!cfg || cfg.demo || durum.gonderiyor) return;
+    var bekleyen = benim().filter(function (e) { return e.durum === 'bekliyor'; }).slice(0, 50);
+    if (!bekleyen.length) return;
+    if (navigator.onLine === false) { anaCiz(); return; }
+    durum.gonderiyor = true; anaCiz();
+    var kayitSayisi = 0;
+    var govde = JSON.stringify({ d: cfg.d, k: cfg.k, entries: bekleyen.map(function (e) {
+      return { id: e.id, tarih: e.tarih, ogun: e.ogun, zaman: e.zaman, saat: e.saat, baslama: e.baslama, buyuk: e.buyuk, kucuk: e.kucuk,
+               seker: e.seker, belirtiler: e.belirtiler, yedi: e.yedi, not: e.not };
+    }) });
+    fetch(cfg.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: govde, redirect: 'follow', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (cevap) {
+        if (!cevap || !cevap.ok) {
+          durum.hata = cevap && cevap.hata === 'anahtar'
+            ? 'Bağlantınız geçersiz ya da durdurulmuş. Lütfen diyetisyeninize haber verin.'
+            : 'Kayıtlar gönderilemedi. Biraz sonra yeniden denenecek.';
+          return;
+        }
+        var kaydedildi = {}, reddedildi = {};
+        (cevap.saved || []).forEach(function (id) { kaydedildi[id] = true; });
+        (cevap.rejected || []).forEach(function (id) { reddedildi[id] = true; });
+        kayitlar.forEach(function (e) {
+          if (kaydedildi[e.id]) {
+            e.durum = 'gonderildi'; kayitSayisi++;
+            if (cevap.results && cevap.results[e.id]) e.sonuc = cevap.results[e.id];
+          } else if (reddedildi[e.id]) e.durum = 'reddedildi';
+        });
+        durum.hata = null; durum.sonGonderim = Date.now();
+        budama(); kaydetTum();
+      })
+      .catch(function () { durum.hata = 'İnternete ya da sunucuya ulaşılamadı. Bağlantı gelince kayıtlar kendiliğinden gönderilecek.'; })
+      .then(function () {
+        durum.gonderiyor = false; anaCiz();
+        if (kayitSayisi > 0 && benim().some(function (e) { return e.durum === 'bekliyor'; })) setTimeout(gonder, 300);
+      });
+  }
+  function budama() {
+    var sinir = Date.now() - 21 * 864e5;
+    kayitlar = kayitlar.filter(function (e) { return e.durum === 'bekliyor' || (e.olusturma || 0) > sinir; });
+  }
+
+  // ---------- Ekranlar ----------
+  var kok = document.getElementById('app');
+  var nav = document.getElementById('nav');
+  var modalKok = document.getElementById('modal');
+
+  function anaCiz() {
+    var y = window.scrollY;
+    kok.textContent = '';
+    if (!cfg) { nav.hidden = true; kok.appendChild(kurulumEkrani()); return; }
+    nav.hidden = false; navCiz();
+    var ekran = durum.sekme === 'plan' ? planEkrani() : durum.sekme === 'kayitlar' ? kayitlarEkrani() : bugunEkrani();
+    kok.appendChild(ekran);
+    window.scrollTo(0, y);
+  }
+
+  function navCiz() {
+    nav.textContent = '';
+    [['bugun', '◉', 'Bugün'], ['plan', '☰', 'Plan'], ['kayitlar', '✓', 'Kayıtlar']].forEach(function (s) {
+      nav.appendChild(h('button', { 'aria-current': durum.sekme === s[0] ? 'page' : null, onclick: function () { durum.sekme = s[0]; window.scrollTo(0, 0); anaCiz(); } },
+        h('span', { class: 'ni', 'aria-hidden': 'true', text: s[1] }), s[2]));
+    });
+  }
+
+  function kurulumEkrani() {
+    var alan = h('textarea', { rows: 3, placeholder: 'https://…', 'aria-label': 'Diyetisyeninizin gönderdiği bağlantı' });
+    return h('main', { class: 'kurulum' },
+      h('div', { class: 'logo' }, h('img', { src: 'icons/icon-192.png', alt: '' })),
+      h('h1', { text: 'Gebelik Takip' }),
+      h('p', { text: 'Bu uygulamayı diyetisyeninizin size gönderdiği bağlantıdan açın.' }),
+      h('p', { class: 'ince', text: 'Uygulamayı ana ekrandan açtıysanız ve bu ekranı görüyorsanız, diyetisyeninizin gönderdiği bağlantının tamamını kopyalayıp aşağıya yapıştırın.' }),
+      alan,
+      durum.kurulumHata ? h('p', { class: 'hata', role: 'alert', text: durum.kurulumHata }) : null,
+      h('button', { class: 'btn ana', onclick: function () {
+        var a = linktenAyar(alan.value);
+        if (!a) { durum.kurulumHata = 'Bağlantı tanınmadı. Diyetisyeninizin gönderdiği bağlantının tamamını yapıştırın.'; anaCiz(); return; }
+        cfg = a; yaz(LS.cfg, cfg); durum.kurulumHata = null; anaCiz(); gonder();
+      } }, 'Devam'),
+      h('button', { class: 'btn bag', onclick: function () { cfg = { demo: true, d: 'ONIZLEME' }; yaz(LS.cfg, cfg); anaCiz(); } }, 'Önizleme olarak dene'));
+  }
+
+  function senkronHap() {
+    var bekleyen = benim().filter(function (e) { return e.durum === 'bekliyor'; }).length;
+    var s;
+    if (cfg.demo) s = ['gri', 'Önizleme'];
+    else if (durum.gonderiyor) s = ['mavi', 'Gönderiliyor…'];
+    else if (bekleyen && navigator.onLine === false) s = ['turuncu', bekleyen + ' kayıt bekliyor'];
+    else if (bekleyen && durum.hata) s = ['kirmizi', bekleyen + ' kayıt gönderilemedi'];
+    else if (bekleyen) s = ['turuncu', bekleyen + ' kayıt bekliyor'];
+    else s = ['yesil', '✓ Gönderildi'];
+    return h('button', { class: 'hap ' + s[0], onclick: function () { durum.sekme = 'kayitlar'; anaCiz(); } }, s[1]);
+  }
+
+  function ustBar(baslik) {
+    return h('div', { class: 'ust' }, h('div', null, h('h1', { text: baslik }), h('small', { text: tarihYazi(bugun()) })), senkronHap());
+  }
+
+  function kurulumIpucu() {
+    var tamEkran = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    if (tamEkran || uiTercih.ipucuKapali || cfg.demo) return null;
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var kapat = h('button', { class: 'kapat', 'aria-label': 'Kapat', onclick: function () { uiTercih.ipucuKapali = true; yaz(LS.ui, uiTercih); anaCiz(); } }, '×');
+    if (durum.yuklemeOlayi) {
+      return h('div', { class: 'bant bilgi' }, kapat, 'Uygulamayı ana ekranınıza ekleyin, her seferinde bağlantıyı aramanız gerekmesin.',
+        h('div', null, h('button', { class: 'btn ana kucuk', onclick: function () {
+          var olay = durum.yuklemeOlayi; durum.yuklemeOlayi = null; olay.prompt(); anaCiz();
+        } }, 'Ana ekrana ekle')));
+    }
+    if (ios) {
+      return h('div', { class: 'bant bilgi' }, kapat,
+        'Ana ekrana eklemek için: Safari’de Paylaş düğmesi → “Ana Ekrana Ekle”. Ana ekrandan ilk açışta bağlantıyı bir kez yapıştırmanız istenebilir; önce bağlantıyı kopyalayın.',
+        h('div', null, h('button', { class: 'btn ana kucuk', onclick: function () {
+          var link = ayarBaglantisi(cfg);
+          var elle = function () { window.prompt('Bağlantıyı seçip kopyalayın:', link); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { toast('Bağlantı kopyalandı'); }, elle);
+          else elle();
+        } }, 'Bağlantıyı kopyala')));
+    }
+    return h('div', { class: 'bant bilgi' }, kapat, 'Ana ekrana eklemek için tarayıcı menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seçin.');
+  }
+
+  function hatirlatmaBandi() {
+    if (!hatirlatma) return null;
+    if (!(hatirlatma.bitis > 0) || Date.now() - hatirlatma.bitis > 3 * 3600000) { hatirlatma = null; yaz(LS.hatir, null); return null; } // eskimiş hatırlatma
+    var kalan = Math.ceil((hatirlatma.bitis - Date.now()) / 60000);
+    var kapat = h('button', { class: 'kapat', 'aria-label': 'Kapat', onclick: function () { hatirlatma = null; yaz(LS.hatir, null); anaCiz(); } }, '×');
+    var saat = new Date(hatirlatma.bitis);
+    var metin = hatirlatma.metin + (kalan > 0 ? ': ' + pad(saat.getHours()) + ':' + pad(saat.getMinutes()) + ' (' + kalan + ' dk kaldı)' : ': şimdi ölçün');
+    return h('div', { class: 'bant ' + (kalan > 0 ? 'uyari' : 'tehlike') }, kapat, h('strong', { text: metin }),
+      h('div', null, h('button', { class: 'btn ana kucuk', onclick: function () {
+        var x = hatirlatma; hatirlatma = null; yaz(LS.hatir, null); formAc(x.ogun, x.zaman, x.not);
+      } }, 'Ölç')));
+  }
+
+  function bugunEkrani() {
+    var liste = bugunku();
+    return h('main', null,
+      ustBar('Bugün'),
+      cfg.demo ? h('div', { class: 'bant onizleme' }, 'Önizleme modu: kayıtlar yalnızca bu cihazda kalır, gönderilmez. ',
+        h('button', { class: 'link', onclick: baglantiDegistir }, 'Bağlantıyı gir')) : null,
+      durum.hata && !cfg.demo ? h('div', { class: 'bant tehlike', text: durum.hata }) : null,
+      kurulumIpucu(),
+      hatirlatmaBandi(),
+      h('button', { class: 'belirti-btn', onclick: function () { formAc('Belirti', 'belirti'); } },
+        h('span', { class: 'ikon', 'aria-hidden': 'true', text: '!' }),
+        h('span', null, h('strong', { text: 'Belirti var, şimdi ölç' }), h('small', { text: 'Baş dönmesi, göz kararması, halsizlik, terleme, titreme, çarpıntı' }))),
+      ANA_OGUNLER.map(function (o) { return ogunKarti(o, liste); }),
+      h('p', { class: 'dipnot', text: 'Ara öğünlerde ölçmeniz gerekmez. Ara öğünden sonra belirti olursa “Belirti var” düğmesini kullanın.' }));
+  }
+
+  function ogunKarti(ogun, liste) {
+    var baz = sonKayit(liste, ogun, '0');
+    var bas = sonKayit(liste, ogun, 'baslama');
+    var siradaki = null, eksikVar = false;
+    var hapler = ADIMLAR.map(function (z) {
+      var k = sonKayit(liste, ogun, z);
+      var hedefSaat = (z !== '0' && bas) ? dakikaEkle(bas.saat, +z) : null;
+      var sinif = 'adim', alt;
+      if (k) { sinif += ' tamam' + (uyariVar(k.sonuc) ? ' uyari' : ''); alt = k.buyuk !== null ? k.buyuk + '/' + k.kucuk : 'Şeker ' + k.seker; }
+      else if (z === '0') alt = ogun === 'Kahvaltı' ? 'uyanınca' : 'yemekten önce';
+      else if (hedefSaat) {
+        eksikVar = true;
+        var fark = kalanDakika(hedefSaat);
+        alt = hedefSaat;
+        if (!siradaki && fark > -15) { siradaki = { z: z, saat: hedefSaat, fark: fark }; if (fark <= 2) sinif += ' simdi'; }
+      } else alt = '—';
+      var ust = z === '0' ? (ogun === 'Kahvaltı' ? 'Aç' : 'Önce') : z + '. dk';
+      if (sekerIstegi(ogun, z) === 'gerekli') ust += ' •';
+      return h('button', { class: sinif, onclick: function () { formAc(ogun, z); }, 'aria-label': ogun + ', ' + olcumEtiketi(ogun, z) },
+        h('span', { class: 'adim-ust', text: ust }), h('span', { class: 'adim-alt', text: alt }));
+    });
+    var eylem;
+    if (!baz && !bas) {
+      eylem = h('div', null,
+        h('button', { class: 'btn ana genis', onclick: function () { formAc(ogun, '0'); } },
+          ogun === 'Kahvaltı' ? 'Kahvaltıdan önce ölç' : 'Yemekten önce tansiyonu ölç'),
+        h('p', { class: 'ince', style: 'text-align:center' }, h('button', { class: 'link', onclick: function () { formAc(ogun, 'baslama'); } }, 'Ölçmeden yemeğe başladım')));
+    } else if (!bas) {
+      eylem = h('button', { class: 'btn ana genis', onclick: function () { formAc(ogun, 'baslama'); } }, 'Yemeğe başladım');
+    } else if (siradaki) {
+      var z = siradaki.z;
+      eylem = h('div', { class: 'siradaki' + (siradaki.fark <= 2 ? ' simdi' : '') },
+        h('div', null, h('strong', { text: 'Sıradaki: ' + z + '. dk' }), h('br'),
+          h('span', { text: siradaki.fark > 2 ? siradaki.saat + ' · ' + siradaki.fark + ' dk kaldı' : 'Şimdi ölçün' })),
+        h('button', { class: 'btn ana kucuk', onclick: function () { formAc(ogun, z); } }, 'Ölç'));
+    } else if (!eksikVar) {
+      eylem = h('p', { class: 'tamam-yazi', text: 'Bu öğünün ölçümleri tamam ✓' });
+    } else {
+      eylem = h('p', { class: 'ince', text: 'Kaçırdığınız ölçümü boş bırakabilirsiniz. Yine de girmek isterseniz yukarıdan seçin.' });
+    }
+    var alt = bas ? 'Başlangıç ' + bas.saat + (bas.yedi ? ' · ' + bas.yedi : '') : '';
+    return h('section', { class: 'kart', 'aria-label': ogun },
+      h('div', { class: 'kart-bas' }, h('h2', { text: ogun }), alt ? h('small', { text: alt }) : null),
+      h('div', { class: 'adimlar' }, hapler),
+      h('p', { class: 'lejant', text: '• işaretli ölçümlerde kan şekerini de ölçün.' }),
+      eylem);
+  }
+
+  // ---------- Formlar ----------
+  function formAc(ogun, zaman, not) { durum.modal = { tur: zaman === 'baslama' ? 'baslama' : 'form', ogun: ogun, zaman: zaman, not: not || '' }; modalCiz(); }
+  function modalKapat() { durum.modal = null; modalCiz(); anaCiz(); }
+
+  function modalCiz() {
+    modalKok.textContent = '';
+    if (durum.modal) document.getElementById('toast').hidden = true;
+    document.body.classList.toggle('modal-acik', !!durum.modal);
+    if (!durum.modal) return;
+    var m = durum.modal;
+    var ic = m.tur === 'sonuc' ? sonucIcerik(m) : m.tur === 'baslama' ? baslamaIcerik(m) : formIcerik(m);
+    var kutu = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', onclick: function (ev) { if (ev.target === kutu && m.tur !== 'sonuc') modalKapat(); } },
+      h('div', { class: 'modal-ic' }, ic));
+    modalKok.appendChild(kutu);
+    var baslik = kutu.querySelector('h2'); if (baslik) { baslik.setAttribute('tabindex', '-1'); baslik.focus(); }
+  }
+
+  function sayiAlani(id, ornek) {
+    return h('input', { id: id, type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', placeholder: ornek, maxlength: 5 });
+  }
+  function birimli(input, birim) { return h('div', { class: 'birimli' }, input, h('span', { text: birim })); }
+  function alan(etiket, kontrol, rozet, rozetSinif) {
+    return h('label', { class: 'alan' }, h('span', { class: 'etiket' }, etiket, rozet ? h('em', { class: rozetSinif || '', text: rozet }) : null), kontrol);
+  }
+  function sayiOku(input) {
+    var v = input.value.trim().replace(',', '.');
+    if (v === '') return null;
+    if (!/^\d{1,3}(\.\d)?$/.test(v)) return NaN;
+    return Math.round(Number(v));
+  }
+
+  function formIcerik(m) {
+    var ogun = m.ogun, zaman = m.zaman;
+    var baslik = ogun === 'Belirti' ? 'Belirti anında ölçüm' : ogun + ' · ' + olcumEtiketi(ogun, zaman);
+    var istek = sekerIstegi(ogun, zaman);
+    var ipucu = (ogun === 'Kahvaltı' && zaman === '0') ? 'Uyanınca, su dışında hiçbir şey yiyip içmeden: tansiyon ve açlık kan şekeri.' : {
+      '0': 'Yemekten hemen önce, 5 dakika oturarak dinlendikten sonra: tansiyon.',
+      '30': 'Tansiyon. Kan şekeri gerekmez.', '60': 'Önce tansiyon, hemen ardından kan şekeri.',
+      '90': 'Tansiyon. Kan şekeri gerekmez.', '120': 'Tansiyon. Kan şekerini yalnızca belirti varsa ölçün.',
+      'belirti': 'Tansiyon ve kan şekeri. Ne hissettiğinizi aşağıdan seçin.'
+    }[zaman];
+    var saat = h('input', { type: 'time', value: simdiSaat(), 'aria-label': 'Saat' });
+    var buyuk = sayiAlani('f-buyuk', 'ör. 112');
+    var kucuk = sayiAlani('f-kucuk', 'ör. 70');
+    var seker = sayiAlani('f-seker', 'ör. 90');
+    var secili = {};
+    var cipler = BELIRTILER.map(function (b) {
+      var c = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: function () {
+        secili[b] = !secili[b]; c.setAttribute('aria-pressed', secili[b] ? 'true' : 'false');
+      } }, b);
+      return c;
+    });
+    var not = h('textarea', { rows: 2, maxlength: 500, placeholder: 'İsterseniz kısa bir not', value: m.not || '' });
+    var hata = h('p', { class: 'hata', role: 'alert' });
+    var rozet = istek === 'gerekli' ? ['ölçün', 'gerekli'] : istek === 'belirtiVarsa' ? ['belirti varsa', ''] : ['gerekmez', ''];
+
+    function kaydet() {
+      var b = sayiOku(buyuk), k = sayiOku(kucuk), g = sayiOku(seker);
+      var sorun = null;
+      if ([b, k, g].some(function (x) { return x !== null && isNaN(x); })) sorun = 'Değerlere yalnızca rakam yazın.';
+      else if ((b === null) !== (k === null)) sorun = 'Büyük ve küçük tansiyonu birlikte yazın.';
+      else if (b !== null && b < 40) sorun = 'Tansiyonu mmHg olarak yazın: ör. 110 ve 70 (11/7 değil).';
+      else if (b !== null && (b > 260 || k < 20 || k > 160 || k >= b)) sorun = 'Tansiyon değerlerini kontrol edin.';
+      else if (g !== null && (g < 20 || g > 600)) sorun = 'Kan şekeri değerini kontrol edin (mg/dL).';
+      else if (b === null && g === null) sorun = 'En az bir değer girin.';
+      else if (!/^\d{2}:\d{2}$/.test(saat.value)) sorun = 'Saati girin.';
+      if (sorun) { hata.textContent = sorun; return; }
+      var t = bugun();
+      var gunluk = bugunku();
+      var bazK = ogun === 'Belirti' ? null : sonKayit(gunluk, ogun, '0');
+      var basK = ogun === 'Belirti' ? null : sonKayit(gunluk, ogun, 'baslama');
+      var secilenler = BELIRTILER.filter(function (x) { return secili[x]; });
+      var e = {
+        id: kimlik(), d: cfg.d, tarih: t, ogun: ogun, zaman: zaman, saat: saat.value, baslama: basK ? basK.saat : '',
+        buyuk: b, kucuk: k, seker: g, belirtiler: secilenler.join(', '), yedi: '', not: not.value.trim().slice(0, 500),
+        durum: cfg.demo ? 'onizleme' : 'bekliyor', olusturma: Date.now()
+      };
+      e.sonuc = degerlendir(e, bazK && ADIMLAR.indexOf(zaman) > 0 ? bazK.buyuk : null);
+      kayitlar.push(e); kaydetTum();
+      durum.modal = { tur: 'sonuc', kayit: e, basSaat: basK ? basK.saat : null };
+      modalCiz(); anaCiz(); gonder();
+    }
+
+    return [
+      h('h2', { text: baslik }),
+      ogun === 'Belirti' ? h('div', { class: 'bant tehlike' }, 'Önce oturun ya da sol yanınıza uzanın, sonra ölçün. Bayıldıysanız ya da düştüyseniz ',
+        h('a', { href: 'tel:112' }, '112’yi arayın'), '.') : null,
+      h('p', { class: 'ince', text: ipucu }),
+      alan('Saat', saat),
+      h('div', { class: 'iki' }, alan('Büyük tansiyon', birimli(buyuk, 'mmHg')), alan('Küçük tansiyon', birimli(kucuk, 'mmHg'))),
+      alan('Kan şekeri', birimli(seker, 'mg/dL'), rozet[0], rozet[1]),
+      h('div', { class: 'alan' }, h('span', { class: 'etiket', text: ogun === 'Belirti' ? 'Ne hissediyorsunuz?' : 'Belirti var mı?' }), h('div', { class: 'chipler' }, cipler)),
+      alan('Not', not),
+      hata,
+      h('div', { class: 'butonlar' }, h('button', { class: 'btn bag', onclick: modalKapat }, 'Vazgeç'), h('button', { class: 'btn ana', onclick: kaydet }, 'Kaydet'))
+    ];
+  }
+
+  function baslamaIcerik(m) {
+    var ogun = m.ogun;
+    var saat = h('input', { type: 'time', value: simdiSaat(), 'aria-label': 'Saat' });
+    var yedi = h('textarea', { rows: 2, maxlength: 500, placeholder: 'ör. 1 tabak pilav, kuru fasulye, ayran' });
+    var hata = h('p', { class: 'hata', role: 'alert' });
+    function kaydet() {
+      if (!/^\d{2}:\d{2}$/.test(saat.value)) { hata.textContent = 'Saati girin.'; return; }
+      var e = {
+        id: kimlik(), d: cfg.d, tarih: bugun(), ogun: ogun, zaman: 'baslama', saat: saat.value, baslama: saat.value,
+        buyuk: null, kucuk: null, seker: null, belirtiler: '', yedi: yedi.value.trim().slice(0, 500), not: '',
+        durum: cfg.demo ? 'onizleme' : 'bekliyor', olusturma: Date.now()
+      };
+      e.sonuc = { dusus: null, tansiyon: '', seker: '' };
+      kayitlar.push(e); kaydetTum();
+      durum.modal = null; modalCiz(); anaCiz(); gonder();
+      toast('30. dakika ölçümü: ' + dakikaEkle(saat.value, 30) + '. Telefonunuza alarm kurabilirsiniz.');
+    }
+    return [
+      h('h2', { text: ogun + ' · Yemeğe başladım' }),
+      h('p', { class: 'ince', text: 'Süre ilk lokmadan başlar. 30., 60., 90. ve 120. dakikalarda tansiyonunuzu ölçeceksiniz; ölçümler bitene kadar oturarak dinlenin.' }),
+      alan('Başlama saati', saat),
+      alan('Ne yiyorsunuz? (kısaca)', yedi),
+      hata,
+      h('div', { class: 'butonlar' }, h('button', { class: 'btn bag', onclick: modalKapat }, 'Vazgeç'), h('button', { class: 'btn ana', onclick: kaydet }, 'Kaydet'))
+    ];
+  }
+
+  function mesajlar(e) {
+    var s = e.sonuc || {}, liste = [];
+    if (s.tansiyon === '⚠ Çok yüksek') liste.push({ tur: 'tehlike', metin: 'Tansiyonunuz çok yüksek (160/110 ya da üzeri). Acil servise başvurun ya da 112’yi arayın.', ara: true });
+    else if (s.tansiyon === '⚠ Yüksek') liste.push({ tur: 'uyari', metin: 'Tansiyonunuz 140/90 ya da üzerinde. 5 dakika oturarak dinlenip yeniden ölçün; yine yüksekse aynı gün doktorunuza haber verin.', tekrar: 5 });
+    else if (s.tansiyon === '⚠ Düşüş') liste.push({ tur: 'uyari', metin: (s.dusus !== null && s.dusus >= HEDEF.dusus ? 'Büyük tansiyonunuz yemek öncesine göre ' + s.dusus + ' mmHg düştü. ' : 'Büyük tansiyonunuz 90’ın altına indi. ') + 'Oturarak dinlenin, birden ayağa kalkmayın. Belirti varsa ya da sık tekrarlıyorsa doktorunuza bildirin.' });
+    else if (s.tansiyon === '⚠ Düşük') liste.push({ tur: 'uyari', metin: 'Büyük tansiyonunuz 90’ın altında. Oturarak dinlenin, birden ayağa kalkmayın. Belirti varsa doktorunuza bildirin.' });
+    if (s.seker === '⚠ Düşük') liste.push({ tur: 'tehlike', metin: 'Şekeriniz 70’in altında. 15 g hızlı etkili şeker alın (ör. 150 ml meyve suyu). 15 dakika sonra yeniden ölçün; hâlâ 70’in altındaysa tekrarlayın ve doktorunuza haber verin.', sayac: 15 });
+    else if (s.seker === '⚠ Hedefin üstünde') liste.push({ tur: 'bilgi', metin: 'Kan şekeriniz hedefin üstünde. Kaydedildi; diyetisyeniniz değerlendirecek.' });
+    if (!liste.length) liste.push({ tur: 'iyi', metin: 'Kaydedildi. Değerleriniz hedef aralıkta.' });
+    return liste;
+  }
+
+  function hatirlatmaKur(dk, metin, ogun, zaman, not) {
+    hatirlatma = { bitis: Date.now() + dk * 60000, metin: metin, ogun: ogun, zaman: zaman, not: not || '' };
+    yaz(LS.hatir, hatirlatma);
+    modalKapat();
+    toast(dk + ' dakika sonra hatırlatma ekranda görünecek.');
+  }
+
+  function sonucIcerik(m) {
+    var e = m.kayit;
+    var sonraki = null;
+    if (m.basSaat && ['30', '60', '90'].indexOf(e.zaman) >= 0) {
+      var z = String(+e.zaman + 30);
+      sonraki = 'Sıradaki ölçüm: ' + z + '. dk · ' + dakikaEkle(m.basSaat, +z);
+    } else if (e.zaman === '0' && !m.basSaat && e.ogun !== 'Belirti') sonraki = 'Yemeğe başladığınızda “Yemeğe başladım” düğmesine basın.';
+    return [
+      h('h2', { text: 'Kaydedildi' }),
+      h('p', { class: 'degerler', text: degerYazi(e) }),
+      mesajlar(e).map(function (x) {
+        return h('div', { class: 'mesaj ' + x.tur, role: x.tur === 'tehlike' ? 'alert' : null }, x.metin,
+          x.ara ? h('div', null, h('a', { class: 'btn ana kucuk', href: 'tel:112' }, '112’yi ara')) : null,
+          x.sayac ? h('div', null, h('button', { class: 'btn ana kucuk', onclick: function () {
+            hatirlatmaKur(x.sayac, 'Şekerinizi yeniden ölçün', 'Belirti', 'belirti', 'Şeker düşüklüğünden sonra 15. dakika ölçümü');
+          } }, '15 dakika sayacı başlat')) : null,
+          x.tekrar ? h('div', null, h('button', { class: 'btn ana kucuk', onclick: function () {
+            hatirlatmaKur(x.tekrar, 'Tansiyonunuzu yeniden ölçün', e.ogun, e.zaman, 'Yüksek tansiyon sonrası tekrar ölçüm');
+          } }, '5 dakika sonra hatırlat')) : null);
+      }),
+      sonraki ? h('p', { class: 'ince', text: sonraki }) : null,
+      h('div', { class: 'butonlar' }, h('button', { class: 'btn ana', onclick: modalKapat }, 'Tamam'))
+    ];
+  }
+
+  // ---------- Kayıtlar ----------
+  function kayitlarEkrani() {
+    var liste = benim().slice().sort(function (a, b) { return (b.tarih + b.saat).localeCompare(a.tarih + a.saat) || (b.olusturma - a.olusturma); });
+    var bekleyen = liste.filter(function (e) { return e.durum === 'bekliyor'; }).length;
+    var gunler = {};
+    liste.forEach(function (e) { (gunler[e.tarih] = gunler[e.tarih] || []).push(e); });
+    var bilgi;
+    if (cfg.demo) bilgi = h('div', { class: 'bant onizleme', text: 'Önizleme modu: kayıtlar gönderilmez.' });
+    else bilgi = h('div', { class: 'kart' },
+      h('p', { text: bekleyen ? bekleyen + ' kayıt gönderilmeyi bekliyor.' : 'Tüm kayıtlar diyetisyeninize gönderildi.' }),
+      durum.hata ? h('p', { class: 'hata', text: durum.hata }) : null,
+      durum.sonGonderim ? h('p', { class: 'ince', text: 'Son gönderim: ' + new Date(durum.sonGonderim).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) }) : null,
+      bekleyen ? h('button', { class: 'btn ana kucuk', onclick: function () { durum.hata = null; gonder(); } }, 'Şimdi gönder') : null);
+    return h('main', null,
+      ustBar('Kayıtlar'),
+      bilgi,
+      liste.length ? null : h('p', { class: 'ince', text: 'Henüz kayıt yok.' }),
+      Object.keys(gunler).map(function (t) {
+        return [h('h3', { class: 'gun-baslik', text: tarihYazi(t) }), gunler[t].map(kayitSatiri)];
+      }));
+  }
+
+  function kayitSatiri(e) {
+    var s = e.sonuc || {};
+    var rozetler = [];
+    [['Tansiyon', s.tansiyon], ['Şeker', s.seker]].forEach(function (x) {
+      var deger = x[1];
+      if (!deger) return;
+      var uyari = deger.indexOf('⚠') === 0;
+      var yazi = (uyari ? '⚠ ' : '') + x[0] + ' ' + deger.replace('⚠ ', '').toLocaleLowerCase('tr-TR');
+      if (deger === '⚠ Düşüş' && s.dusus !== null && s.dusus !== undefined && s.dusus >= HEDEF.dusus) yazi = '⚠ Tansiyon ' + s.dusus + ' mmHg düştü';
+      else if (deger === '⚠ Düşüş') yazi = '⚠ Tansiyon 90’ın altında';
+      var tehlike = deger === '⚠ Çok yüksek' || (x[0] === 'Şeker' && deger === '⚠ Düşük');
+      rozetler.push(h('span', { class: 'rozet ' + (uyari ? (tehlike ? 'tehlike' : 'uyari') : 'iyi'), text: yazi }));
+    });
+    var durumYazi = { bekliyor: '⏳ Bekliyor', gonderildi: '✓ Gönderildi', onizleme: 'Önizleme', reddedildi: '✕ Kabul edilmedi' }[e.durum] || '';
+    var sil = null;
+    if (e.durum === 'bekliyor' || e.durum === 'onizleme' || e.durum === 'reddedildi') {
+      sil = durum.silinecek === e.id
+        ? h('div', null, h('button', { class: 'link', onclick: function () { kayitlar = kayitlar.filter(function (x) { return x.id !== e.id; }); durum.silinecek = null; kaydetTum(); anaCiz(); } }, 'Evet, sil'),
+            ' ', h('button', { class: 'link', onclick: function () { durum.silinecek = null; anaCiz(); } }, 'Vazgeç'))
+        : h('button', { class: 'link', onclick: function () { durum.silinecek = e.id; anaCiz(); } }, 'Sil');
+    }
+    var ne = e.zaman === 'belirti' ? 'Belirti anında' : e.ogun + ' · ' + olcumEtiketi(e.ogun, e.zaman);
+    var ayrinti = e.zaman === 'baslama' ? (e.yedi || '') : [degerYazi(e), e.belirtiler].filter(Boolean).join(' · ');
+    return h('div', { class: 'kayit' },
+      h('div', { class: 'saat', text: e.saat }),
+      h('div', { class: 'ne' }, ne, ayrinti ? h('small', { text: ayrinti }) : null, rozetler.length ? h('div', null, rozetler) : null),
+      h('div', { class: 'durum' + (e.durum === 'bekliyor' ? ' bekliyor' : '') }, durumYazi, sil));
+  }
+
+  // ---------- Plan ----------
+  var PLAN = [
+    ['Sabah uyanınca, kahvaltıdan önce (aç)', true, true, 'Açlık kan şekeri 95 mg/dL’nin altı. Bu tansiyon, kahvaltı sonrası ölçümlerin karşılaştırılacağı değerdir.'],
+    ['Öğle ve akşam yemeğinden hemen önce', false, true, '5 dakika oturarak dinlendikten sonra. Yemek sonrası ölçümler bu değerle karşılaştırılır.'],
+    ['Yemeğe başladıktan 30 dk sonra', false, true, 'Büyük tansiyon 20 mmHg ya da daha fazla düşerse veya 90’ın altına inerse: yemek sonrası düşüş.'],
+    ['60 dk sonra (1. saat)', true, true, 'Tokluk kan şekeri 140 mg/dL’nin altı. Önce tansiyon, hemen ardından şeker.'],
+    ['90 dk sonra', false, true, ''],
+    ['120 dk sonra (2. saat)', 'belirti varsa', true, '2. saat kan şekeri ölçülürse 120 mg/dL’nin altı. Tansiyon hâlâ düşükse 30 dk sonra bir kez daha ölçün.'],
+    ['Belirti olduğu anda', true, true, 'Kan şekeri 70 mg/dL’nin altındaysa şeker düşüklüğüdür. Önce oturun ya da sol yanınıza uzanın.']
+  ];
+  var ACIL = [
+    ['Bayılma, bayılacak gibi olma ya da düşme', 'Hemen oturun ya da sol yanınıza uzanın. Bilinç kaybı ya da düşme olduysa 112’yi arayın; olmadıysa aynı gün doktorunuza haber verin.'],
+    ['Büyük tansiyon yemek öncesine göre 20 mmHg ya da daha fazla düştü veya 90’ın altına indi', 'Oturarak dinlenin, birden ayağa kalkmayın. Belirti eşlik ediyorsa ya da sık tekrarlıyorsa doktorunuza bildirin.'],
+    ['Tansiyon 140/90 ya da üzeri (5 dakika dinlendikten sonraki tekrar ölçümde de)', 'Aynı gün doktorunuza haber verin.'],
+    ['Tansiyon 160/110 ya da üzeri; ya da şiddetli baş ağrısı, görme bozukluğu', 'Acil servise başvurun ya da 112’yi arayın.'],
+    ['Kan şekeri 70 mg/dL’nin altında', '15 g hızlı etkili şeker alın (ör. 150 ml meyve suyu). 15 dakika sonra yeniden ölçün; hâlâ 70’in altındaysa tekrarlayın ve doktorunuza haber verin.']
+  ];
+  var KURALLAR = [
+    'Üst koldan ölçen otomatik tansiyon cihazı kullanın (bilekten ölçen değil); her seferinde aynı kolu kullanın.',
+    'Sırtınız destekli oturun, ayaklarınız yerde olsun, bacak bacak üstüne atmayın. Kolunuz masada, kalp hizasında dursun.',
+    'Ölçümden önce 5 dakika dinlenin, ölçerken konuşmayın.',
+    'Süreyi yemeğin ilk lokmasından başlatın; telefonunuza 30, 60, 90 ve 120. dakika için alarm kurabilirsiniz.',
+    'Yemekten sonra ölçümler bitene kadar oturarak dinlenin; birden ayağa kalkmayın.',
+    'Kan şekeri ölçmeden önce ellerinizi sabunla yıkayıp kurulayın; hep aynı cihazı kullanın.',
+    'Tansiyonu cihazda gördüğünüz gibi yazın: 112 ve 70 (11/7 değil).'
+  ];
+
+  function planEkrani() {
+    return h('main', null,
+      ustBar('Ölçüm planı'),
+      h('div', { class: 'kart' },
+        h('p', { class: 'ince', text: 'Diyetisyeninizin söylediği süre boyunca (genellikle 1 hafta): kan şekeri günde 4 kez, tansiyon her ana öğünde 5 kez. Çok yorucu gelirse 5’li tansiyon takibini şikâyetin en sık olduğu öğünde yapın; diğer öğünlerde yemek öncesi ve 60. dakika yeterli.' }),
+        PLAN.map(function (p) {
+          var seker = p[1] === true ? 'Kan şekeri ✓' : p[1] ? 'Kan şekeri: ' + p[1] : 'Kan şekeri —';
+          return h('div', { class: 'plan-satir' }, h('strong', { text: p[0] }),
+            h('div', { class: 'isaretler' },
+              h('span', { class: 'isaret seker' + (p[1] === true ? ' var' : ''), text: seker }),
+              h('span', { class: 'isaret var', text: 'Tansiyon ✓' })),
+            p[3] ? h('span', { class: 'ince', text: p[3] }) : null);
+        })),
+      h('h3', { text: 'Hemen haber verin' }),
+      h('div', { class: 'kart' }, ACIL.map(function (a) {
+        return h('div', { class: 'plan-satir' }, h('strong', { text: a[0] }), h('span', { text: a[1] }));
+      })),
+      h('h3', { text: 'Ölçüm kuralları' }),
+      h('div', { class: 'kart' }, h('ul', { class: 'liste' }, KURALLAR.map(function (k) { return h('li', { text: k }); }))),
+      h('p', { class: 'ince', text: 'Kan şekeri hedefleri gebelikte evde ölçüm için kullanılan hedeflerdir. Doktorunuz farklı bir hedef verdiyse onu esas alın.' }),
+      h('p', { class: 'ince' }, cfg.demo ? 'Önizleme modu. ' : 'Danışan kodu: ' + cfg.d + '. ', h('button', { class: 'link', onclick: baglantiDegistir }, 'Bağlantıyı değiştir')));
+  }
+
+  function baglantiDegistir() {
+    var bekleyen = benim().filter(function (e) { return e.durum === 'bekliyor'; }).length;
+    if (bekleyen && !window.confirm(bekleyen + ' kayıt henüz gönderilmedi. Yine de bağlantıyı değiştirmek istiyor musunuz? Kayıtlar silinmez.')) return;
+    cfg = null; yaz(LS.cfg, null); durum.sekme = 'bugun'; anaCiz();
+  }
+
+  // ---------- Başlat ----------
+  window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); durum.yuklemeOlayi = ev; anaCiz(); });
+  window.addEventListener('online', function () { durum.hata = null; gonder(); anaCiz(); });
+  window.addEventListener('offline', anaCiz);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { anaCiz(); gonder(); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && durum.modal) modalKapat(); });
+  setInterval(function () { if (document.visibilityState === 'visible') anaCiz(); }, 30000);
+  setInterval(gonder, 60000);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  budama(); kaydetTum();
+  anaCiz();
+  gonder();
+})();
+</script>
+</body>
+</html>
